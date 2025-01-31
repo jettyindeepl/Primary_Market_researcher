@@ -1,0 +1,135 @@
+{
+    "type": "json_schema",
+    "json_schema": {"strict": True,
+                        "name":"survey",
+                        "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                    "type": "string"
+                                    },
+                                    "introduction": {
+                                    "type": "string"
+                                    },
+                                    "sections": 
+                                                {
+                                                    "type": ["array", "null"],
+                                                    "items": 
+                                                            {
+                                                                "type": "object",
+                                                                "properties": 
+                                                                            {
+                                                                                "section_title": 
+                                                                                                {
+                                                                                                    "type": ["string", "null"]
+                                                                                                },
+                                                                                "questions": 
+                                                                                            {
+                                                                                                "type": ["array", "null"],
+                                                                                                "items": 
+                                                                                                        {
+                                                                                                            "type": ["object", "null"],
+                                                                                                            "properties": 
+                                                                                                                        {
+                                                                                                                            "id": 
+                                                                                                                                {
+                                                                                                                                    "type": "integer"
+                                                                                                                                },
+                                                                                                                            "qtype": 
+                                                                                                                                {
+                                                                                                                                    "type": "string",
+                                                                                                                                    "enum": 
+                                                                                                                                        [
+                                                                                                                                            "Multiple choice Questions",           
+                                                                                                                                            "Rating Scale Questions",              
+                                                                                                                                            "Yes/No Questions",                    
+                                                                                                                                            "Open-Ended Questions",                
+                                                                                                                                            "Matrix Questions",                    
+                                                                                                                                            "Checkbox Questions",                  
+                                                                                                                                            "Dropdown Questions",                  
+                                                                                                                                            "Single-select Questions",             
+                                                                                                                                            "Net Promoter Score (NPS) Questions",  
+                                                                                                                                            "Picture Choice Questions",            
+                                                                                                                                            "Slider Questions"                    
+                                                                                                                                        ]
+                                                                                                                                },
+                                                                                                                                "question": 
+                                                                                                                                        {
+                                                                                                                                        "type": "string"
+                                                                                                                                        },
+                                                                                                                                "options": 
+                                                                                                                                        {
+                                                                                                                                            "type": ["array", "null"],
+                                                                                                                                            "description": "Applicable for question types: 0, 5, 6, 7, 9",                                                                                                                                                                    
+                                                                                                                                            "items": {
+                                                                                                                                                        "type": ["string", "null"]
+                                                                                                                                                    }
+                                                                                                                                        },
+                                                                                                                                "statements": 
+                                                                                                                                        {
+                                                                                                                                            "type": ["array", "null"],
+                                                                                                                                            "description": "Applicable for question types: 1, 4",                                                                                                                                                                    
+                                                                                                                                            "items": {
+                                                                                                                                                        "type": ["string", "null"]
+                                                                                                                                                    }
+                                                                                                                                        },
+                                                                                                                                "scale": 
+                                                                                                                                        {
+                                                                                                                                            "type": ["object", "null"],
+                                                                                                                                            "description": "Applicable for question types: 1, 4, 10",                                                                                                                                                                    
+                                                                                                                                            "properties": {
+                                                                                                                                                            "min": 
+                                                                                                                                                                    {
+                                                                                                                                                                        "type": ["integer", "null"]
+                                                                                                                                                                    },
+                                                                                                                                                            "max": 
+                                                                                                                                                                    {
+                                                                                                                                                                        "type": ["integer", "null"]
+                                                                                                                                                                    },
+                                                                                                                                                            "labels": 
+                                                                                                                                                                    {
+                                                                                                                                                                        "type": ["object", "null"],
+                                                                                                                                                                        "properties": 
+                                                                                                                                                                                    {
+                                                                                                                                                                                        "min_value": 
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                        "type": ["string", "null"]
+                                                                                                                                                                                                    },
+                                                                                                                                                                                        "max_value": 
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                        "type": ["string", "null"]
+                                                                                                                                                                                                    }
+                                                                                                                                                                                    },
+                                                                                                                                                                        "required": ["min_value","max_value"],
+                                                                                                                                                                        "additionalProperties": False                                                                                                                                                                                                            
+                                                                                                                                                                    }
+                                                                                                                                                            },
+                                                                                                                                            "required": ["min","max","labels"],
+                                                                                                                                            "additionalProperties": False  
+                                                                                                                                        },
+                                                                                                                                "allow_other": 
+                                                                                                                                            {
+                                                                                                                                                "type": ["boolean", "null"],
+                                                                                                                                                "description": "Applicable for question types: 0, 5"
+                                                                                                                                            }                                                                                                                                                        
+                                                                                                                        },              
+                                                                                                                        "required": ["id","qtype","question","options","statements","scale","allow_other"],
+                                                                                                                        "additionalProperties": False
+                                                                                                            }
+                                                                                }
+                                                                            },         
+                                                                            "required": ["section_title", "questions"],
+                                                                            "additionalProperties": False   
+                                                            }
+                                    
+                                                },                                                            
+                                    "conclusion": 
+                                                {
+                                                    "type": "string"
+                                                }
+                                },
+                                "required": ["title", "introduction", "sections","conclusion"],
+                                "additionalProperties": False
+                        }                                                        
+                            }
+                    }
