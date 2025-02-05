@@ -11,6 +11,13 @@ from assistant.assistant import Assistant
 from survey_creator_def import tools, tool_map
 import json
 import ast
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+url = "http://localhost:5000/qa"
+
+
 
 #load the format conversion json file
 def load_format_conversion():
@@ -96,7 +103,7 @@ def get_response_with_tools(system_instructions,user_instructions):
             break
         else: #needs to be further improved
             break
-    print(surveyCreator.getMessages())
+    #print(surveyCreator.getMessages())
     return surveyCreator.getMessages()[0]
 
 
@@ -135,16 +142,20 @@ def GenSurvey(p,Qit):
 def GetResponse(q,r):
     """q: question
        r: retriever"""
-    answer = ""
+    answer = "Empyt Response"
     if r is not None:
         query_engine = RetrieverQueryEngine.from_args(r)    
         answer = str(query_engine.query(q))
     #the answer could not be inferred from the attachment, so ask the user to provide an answer
-    if answer == "Empty Response":
+    if answer == "Empyt Response":
+        #send a question in post to the client to get an answer
+        data = {"question":q}
         # Get user input
-        print(q)
-        answer = input("Answer: ")
-    return answer
+        #print(q)
+        #answer = input("answer: ")
+        answer = requests.post(url,json = data)
+    return answer.json()["answer"]
+    #return answer
 
 def ConvertTxttoJson(survey_form_txt_fmt:str):
     #load schema from the file to a dict
@@ -164,7 +175,7 @@ def byos(p,fp,embed_model = OpenAIEmbedding()):
       fp: Path to attachment"""
 
     vector_store = MemVectorStore()
-    if fp != "":
+    if fp != None:
         #generate embedding of the attachement and store it into an in-memory vector store
         nodes = generate_file_embeddings(fp,embed_model)
         vector_store.add(nodes)
@@ -199,10 +210,24 @@ def byos(p,fp,embed_model = OpenAIEmbedding()):
     output =  ConvertTxttoJson(survey_form_txt_fmt)
     return output
 
+@app.route("/", methods=["POST"])
 def main():
-    p = "I want to build a survey questionaire based on the details provided in the attached document."
-    fp = "/Users/ram/Documents/BeeSurvey_Project/third_pre-reg.pdf"
-    byos(p,fp)
+    # Try to get the parameters from the JSON body
+    try:
+        data = request.get_json()  # Parse the incoming JSON
 
-if __name__ == "__main__":
-    main()
+        thread_id = data.get('thread_id')
+        task_description = data.get('task_description')
+        file_path = data.get('file_path')
+
+        if not task_description:
+            return jsonify({"error": "Missing task description"}), 400
+        else:
+            survey = byos(task_description,file_path)
+            return(survey)
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True)
