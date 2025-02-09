@@ -1,0 +1,190 @@
+import os
+import json
+import openai
+from llama_index.embeddings.openai import OpenAIEmbedding
+from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_file_embeddings, VectorStoreRetriever
+from llama_index.core.query_engine import RetrieverQueryEngine
+import requests
+from assistant.assistant import Assistant
+from survey_creator_def import tools, tool_map
+import ast
+import re
+
+
+
+class Byos():
+
+    def __init__(
+        self,
+        task_description: str,
+        file_path: str,
+        unique_id:str,        
+        embed_model = OpenAIEmbedding(),
+        inference_model = "gpt-4o-mini"
+    ) -> None:
+        self.task_description = task_description
+        self.qa_set: dict = {}
+        self.inference_model = inference_model
+        self.object_id = unique_id
+        if file_path != None:
+            #generate embedding of the attachement and store it into an in-memory vector store
+            nodes = generate_file_embeddings(file_path,embed_model)
+            self.vector_store = MemVectorStore()
+            self.vector_store.add(nodes)
+            self.retriever = VectorStoreRetriever(self.ector_store, embed_model, query_mode="default", similarity_top_k=2)
+        else:
+            self.retriever = None
+
+    #update qa set
+    def add_to_qa_set(self,item:dict):
+        self.qa_set.update(item)
+
+    #get count of qa
+    def get_count_qa_set(self):
+        return len(self.qa_set)
+
+    #load the question_generation json file
+    def _load_question_generation(self):    
+        question_generation = os.path.join('..', 'prompts','question_generation.json')
+        try:
+            with open(question_generation, 'r') as file:
+                question_generation_prompts = json.load(file)
+            return question_generation_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
+        
+    def _get_response(self,system_instruction, user_instruction,response_format:dict = None):
+        try:
+            if response_format == None:
+                # create a chat completion using the openAI API
+                response = openai.chat.completions.create(
+                    model = self.inference_model,
+                    messages=[
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": user_instruction}
+                    ])
+            else:
+                # create a chat completion using the openAI API and a response format
+                response = openai.chat.completions.create(
+                    model = self.inference_model,
+                    messages=[
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": user_instruction}
+                    ],
+                    response_format = response_format)
+            return response.choices[0].message.content
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return e 
+
+    def genQuestion(self):
+        question_generation_prompts = self._load_question_generation()
+        system_instructions = question_generation_prompts["system_instructions"]
+        user_instructions = question_generation_prompts["user_instructions"]
+
+        #update task description, which is purpose
+        user_instructions = user_instructions.replace('<survey_task_description>',self.task_description)
+
+        #update q&a in user instructions
+        user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
+
+        response = self._get_response(system_instructions, user_instructions)
+
+        #from response extract only the question
+        match = re.search(r'Question:(.*)Explanation:', response, re.DOTALL)
+        question = match.group(1)        
+        return question
+    
+    def getAnswer(self,question):
+        answer = "Empty Response"
+        if self.retriever is not None:
+            query_engine = RetrieverQueryEngine.from_args(self.retriever)    
+            answer = str(query_engine.query(question))
+            data = {"answer_found": True,
+                     "response":answer}
+        #the answer could not be inferred from the attachment, so ask the user to provide an answer
+        if answer == "Empty Response":
+            #send a question in post to the client to get an answer
+            data = {"answer_found": False,
+                "response":question}
+        return data
+    
+    #load the survey_generation json file
+    def _load_survey_generation(self):
+        survey_generation = os.path.join('..', 'prompts','survey_generation.json')    
+        try:
+            with open(survey_generation, 'r') as file:
+                survey_generation_prompts = json.load(file)
+            return survey_generation_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
+
+    def genSurvey(self):
+        survey_generation_prompts = self._load_survey_generation()
+        system_instructions = survey_generation_prompts["system_instructions"]
+        user_instructions = survey_generation_prompts["user_instructions"]
+
+        #update task description, which is purpose
+        user_instructions = user_instructions.replace('<survey_task_description>',self.task_description)
+
+        #update q&a in user instructions
+        user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
+
+        response = self._get_response_with_tools(system_instructions,user_instructions)
+        #print(response)
+        return(self._ConvertTxttoJson(str(response)))
+    
+    #Get response from LLM for a given system instruction & user instruction
+    def _get_response_with_tools(self,system_instructions,user_instructions):
+
+        surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map)
+        surveyCreator.addUserMsg(user_instructions)
+        surveyCreator.createRun()
+        print(surveyCreator.getRunStatus())
+        while(True):
+            if surveyCreator.getRunStatus() == "requires_action":
+                tool_outputs = []
+                tool_outputs = surveyCreator.getToolOutputs()
+                if tool_outputs:
+                    print(surveyCreator.submitToolOutputs(tool_outputs))
+            if surveyCreator.getRunStatus() == "completed":
+                break
+            else: #needs to be further improved
+                break
+        #print(surveyCreator.getMessages())
+        return surveyCreator.getMessages()[0]
+    
+    def _ConvertTxttoJson(self,survey_form_txt_fmt:str):
+        #load schema from the file to a dict
+        format_conversion_prompts = self._load_format_conversion()
+        system_instructions = format_conversion_prompts["system_instructions"]
+        user_instructions = format_conversion_prompts["user_instructions"]
+        
+        #update task description, which is purpose
+        user_instructions = user_instructions.replace('<survey_form_in_text_format>',survey_form_txt_fmt)    
+
+        response_format = self._load_output_schema()
+        survey_form = self._get_response(system_instructions, user_instructions,response_format)
+        return survey_form
+    
+    #load the format conversion json file
+    def _load_format_conversion(self):
+        format_conversion_path = os.path.join('..', 'prompts','format_conversion.json')    
+        try:
+            with open(format_conversion_path, 'r') as file:
+                format_conversion_prompts = json.load(file)
+            return format_conversion_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
+        
+    #load schema for the final output in json format
+    def _load_output_schema(self,file:str = 'output_schema.json') -> dict:
+        output_schema_path = os.path.join('..', 'schema',file)    
+        # Open the JSON file and load its contents
+        with open(output_schema_path, 'r') as file:
+            schema = file.read()
+            return ast.literal_eval(schema)
+            #return(json.load(file))
