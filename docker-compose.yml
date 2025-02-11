@@ -1,0 +1,57 @@
+# this is an example docker compose file
+version: "3.8"
+
+services:
+  bee_ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    #volumes:
+    #  - .:/app
+    environment:
+      - FLASK_APP=src/orchestrator.py
+      - FLASK_RUN_HOST=0.0.0.0
+      - PERPLEXICA_API_URL=http://perplexica-backend:3001
+    networks:
+      - perplexica-network
+    restart: always
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    #ports:
+    #  - 4000:8080
+    networks:
+      - perplexica-network
+    restart: unless-stopped
+
+  perplexica-backend:
+    build:
+      context: ./perplexica
+      dockerfile: Dockerfile
+    image: itzcrazykns1337/perplexica-backend:main
+    environment:
+      - SEARXNG_API_URL=http://searxng:8080
+    depends_on:
+      - searxng
+    #ports:
+    #  - 3001:3001
+    volumes:
+      - backend-dbstore:/home/perplexica/data
+      - uploads:/home/perplexica/uploads
+      - ./perlexica/config.toml:/home/perplexica/config.toml
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    networks:
+      - perplexica-network
+    restart: unless-stopped
+
+networks:
+  perplexica-network:
+
+volumes:
+  backend-dbstore:
+  uploads:
