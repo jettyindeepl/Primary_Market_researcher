@@ -14,6 +14,7 @@ services:
       - FLASK_APP=src/orchestrator.py
       - FLASK_RUN_HOST=0.0.0.0
       - PERPLEXICA_API_URL=http://perplexica-backend:3001
+      - OPENAI_API_KEY=
     networks:
       - perplexica-network
     restart: always
@@ -42,7 +43,7 @@ services:
     volumes:
       - backend-dbstore:/home/perplexica/data
       - uploads:/home/perplexica/uploads
-      - ./perlexica/config.toml:/home/perplexica/config.toml
+      - ./perplexica/config.toml:/home/perplexica/config.toml
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     networks:

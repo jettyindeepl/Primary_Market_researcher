@@ -1,2 +1,6 @@
 #ignore all __pycache__ directories
 **/__pycache__/
+
+
+# ignore searxng temp files
+searxng/
