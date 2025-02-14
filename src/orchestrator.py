@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify
 from byos.byos import Byos
 import uuid
+import os
 
 app = Flask(__name__)
 
@@ -68,4 +69,7 @@ def main():
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    host = os.getenv("FLASK_RUN_HOST", "0.0.0.0")  # Default to 0.0.0.0
+    port = int(os.getenv("FLASK_RUN_PORT", 5000))  # Default to 5000
+    debug = os.getenv("FLASK_RUN_DEBUG", "True").lower() == "true"  # Default to True
+    app.run(host=host, port=port, debug=debug)

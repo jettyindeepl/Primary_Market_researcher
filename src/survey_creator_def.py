@@ -22,7 +22,9 @@ tools=[{"type": "function",
 
 def webSearch(query:str):
     # The API endpoint
-    url = "http://perplexica-backend:3001/api/search"
+    base_url = os.getenv("PERPLEXICA_API_URL", "http://localhost:3001")
+    url = f"{base_url}/api/search"
+
     data = {
     "chatModel": {
         "provider": "openai",
