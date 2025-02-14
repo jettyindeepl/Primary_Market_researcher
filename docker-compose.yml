@@ -13,10 +13,12 @@ services:
     environment:
       - FLASK_APP=src/orchestrator.py
       - FLASK_RUN_HOST=0.0.0.0
+      - FLASK_RUN_PORT=5000
+      - FLASK_RUN_DEBUG=True
       - PERPLEXICA_API_URL=http://perplexica-backend:3001
-      - OPENAI_API_KEY=
-    networks:
-      - perplexica-network
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    #networks:
+    #  - perplexica-network
     restart: always
 
   searxng:
@@ -25,8 +27,8 @@ services:
       - ./searxng:/etc/searxng:rw
     #ports:
     #  - 4000:8080
-    networks:
-      - perplexica-network
+    #networks:
+    #  - perplexica-network
     restart: unless-stopped
 
   perplexica-backend:
@@ -46,12 +48,12 @@ services:
       - ./perplexica/config.toml:/home/perplexica/config.toml
     extra_hosts:
       - 'host.docker.internal:host-gateway'
-    networks:
-      - perplexica-network
+    #networks:
+    #  - perplexica-network
     restart: unless-stopped
 
-networks:
-  perplexica-network:
+#networks:
+#  perplexica-network:
 
 volumes:
   backend-dbstore:
