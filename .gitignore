@@ -4,3 +4,6 @@
 
 # ignore searxng temp files
 searxng/
+
+# ignore environment files
+.env
