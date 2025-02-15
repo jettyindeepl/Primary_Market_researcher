@@ -45,7 +45,7 @@ class Byos():
 
     #load the question_generation json file
     def _load_question_generation(self):    
-        question_generation = os.path.join('..', 'prompts','question_generation.json')
+        question_generation = os.path.join('prompts','question_generation.json')
         try:
             with open(question_generation, 'r') as file:
                 question_generation_prompts = json.load(file)
@@ -112,7 +112,7 @@ class Byos():
     
     #load the survey_generation json file
     def _load_survey_generation(self):
-        survey_generation = os.path.join('..', 'prompts','survey_generation.json')    
+        survey_generation = os.path.join( 'prompts','survey_generation.json')    
         try:
             with open(survey_generation, 'r') as file:
                 survey_generation_prompts = json.load(file)
@@ -171,7 +171,7 @@ class Byos():
     
     #load the format conversion json file
     def _load_format_conversion(self):
-        format_conversion_path = os.path.join('..', 'prompts','format_conversion.json')    
+        format_conversion_path = os.path.join( 'prompts','format_conversion.json')    
         try:
             with open(format_conversion_path, 'r') as file:
                 format_conversion_prompts = json.load(file)
