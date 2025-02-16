@@ -8,8 +8,10 @@ services:
       dockerfile: Dockerfile
     ports:
       - "5000:5000"
-    #volumes:
-    #  - .:/app
+    volumes:
+      - ./prompts:/app/prompts
+      - ./schema:/app/schema
+      - ./src:/app/src
     environment:
       - FLASK_APP=src/orchestrator.py
       - FLASK_RUN_HOST=0.0.0.0
