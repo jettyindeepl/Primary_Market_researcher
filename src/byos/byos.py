@@ -182,7 +182,7 @@ class Byos():
         
     #load schema for the final output in json format
     def _load_output_schema(self,file:str = 'output_schema.json') -> dict:
-        output_schema_path = os.path.join('..', 'schema',file)    
+        output_schema_path = os.path.join( 'schema',file)    
         # Open the JSON file and load its contents
         with open(output_schema_path, 'r') as file:
             schema = file.read()
