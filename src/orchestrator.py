@@ -17,7 +17,7 @@ def main():
         
         #when object id is none then it means it is a new start to the survey generation task
         if object_id is None:
-            task_description = data.get("task_description")
+            task_description = data.get("user_prompt")
             file_path = data.get("file_path")
 
             if not task_description:
@@ -32,7 +32,7 @@ def main():
         else:
             #the user should have posted an answer to a question
             question = data.get("question")
-            answer = data.get("answer")
+            answer = data.get("user_prompt")
 
             #retrieve the object using the object_id
             surveys[object_id].add_to_qa_set({question:answer})
