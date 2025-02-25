@@ -12,4 +12,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 EXPOSE 5000
 
 # Default command to run the Flask app
-CMD ["python", "src/orchestrator.py"]
+CMD ["python", "-u", "src/orchestrator.py"]
