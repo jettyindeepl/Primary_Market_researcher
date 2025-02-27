@@ -47,6 +47,10 @@ class Assistant:
             print(tool.function.name)
             print(tool.function.arguments)
             output = self.tool_map[tool.function.name](tool.function.arguments)
+            try:
+                output = self.tool_map[tool.function.name](tool.function.arguments)
+            except Exception as e:
+                return "Exception occured"+str(e)
             tool_outputs.append({
                 "tool_call_id": tool.id,
                 "output": output
