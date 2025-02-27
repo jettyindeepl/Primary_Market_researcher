@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from byos.byos import Byos
+import json
 import uuid
 import os
 
@@ -58,11 +59,10 @@ def main():
         if surveys[object_id].get_count_qa_set() >= 3:
             #generate survey
             questionaire = surveys[object_id].genSurvey()
-
+            questionaire_json = json.loads(questionaire)
             response = {"object_id":object_id,
-                            "question":questionaire}
+                            "question":questionaire_json}
             del surveys[object_id]
-
             return(response)
         
     except Exception as e:
@@ -70,6 +70,6 @@ def main():
 
 if __name__ == '__main__':
     host = os.getenv("FLASK_RUN_HOST", "0.0.0.0")  # Default to 0.0.0.0
-    port = int(os.getenv("FLASK_RUN_PORT", 5000))  # Default to 5000
+    port = int(os.getenv("FLASK_RUN_PORT", 5001))  # Default to 5000
     debug = os.getenv("FLASK_RUN_DEBUG", "True").lower() == "true"  # Default to True
     app.run(host=host, port=port, debug=debug)
