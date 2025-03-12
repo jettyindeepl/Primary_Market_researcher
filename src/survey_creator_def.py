@@ -47,3 +47,5 @@ def webSearch(query:str):
     return response['message']
 
 tool_map = {"web_search" : webSearch}
+
+Structured_Output = True

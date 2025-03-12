@@ -6,7 +6,9 @@ from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_f
 from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
-from survey_creator_def import tools, tool_map
+from survey_creator_def import tools, tool_map, Structured_Output
+from survey_format.survey_format import Survey
+import instructor
 import ast
 import re
 
@@ -54,7 +56,7 @@ class Byos():
             # handle errors like finish_reason, refusal, content_filter, etc.
             return "unable to load question generation prompts {e}"
         
-    def _get_response(self,system_instruction, user_instruction,response_format:dict = None):
+    def _get_response(self,system_instruction, user_instruction,response_format = None):
         try:
             if response_format == None:
                 # create a chat completion using the openAI API
@@ -66,16 +68,32 @@ class Byos():
                     ])
             else:
                 # create a chat completion using the openAI API and a response format
-                response = openai.chat.completions.create(
-                    model = self.inference_model,
-                    messages=[
-                        {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": user_instruction}
-                    ],
-                    response_format = response_format)
+                if Structured_Output is True:
+                    client = instructor.from_openai(openai.OpenAI(), mode=instructor.Mode.TOOLS)
+                    response = client.chat.completions.create(
+                    #response = openai.beta.chat.completions.parse(
+                        model = self.inference_model,
+                        max_retries=2,
+                        messages=[
+                            {"role": "system", "content": system_instruction},
+                            {"role": "user", "content": user_instruction}
+                        ],
+                        response_model = Survey)
+                    sur = response.choices[0].message
+                    print(sur.parsed.json())
+                    return sur.parsed.json()  
+                else:
+                    response = openai.chat.completions.create(
+                        model = self.inference_model,
+                        messages=[
+                            {"role": "system", "content": system_instruction},
+                            {"role": "user", "content": user_instruction}
+                        ],
+                        response_format = response_format)
             return response.choices[0].message.content
         except Exception as e:
             # handle errors like finish_reason, refusal, content_filter, etc.
+            print(e)
             return e 
 
     def genQuestion(self):
@@ -148,12 +166,14 @@ class Byos():
                 tool_outputs = []
                 tool_outputs = surveyCreator.getToolOutputs()
                 if tool_outputs:
+                    print(tool_outputs)
                     print(surveyCreator.submitToolOutputs(tool_outputs))
             if surveyCreator.getRunStatus() == "completed":
                 break
             else: #needs to be further improved
+                print(surveyCreator.getRunStatus())
                 break
-        #print(surveyCreator.getMessages())
+        print(surveyCreator.getMessages())
         return surveyCreator.getMessages()[0]
     
     def _ConvertTxttoJson(self,survey_form_txt_fmt:str):
@@ -164,6 +184,7 @@ class Byos():
         
         #update task description, which is purpose
         user_instructions = user_instructions.replace('<survey_form_in_text_format>',survey_form_txt_fmt)    
+
 
         response_format = self._load_output_schema()
         survey_form = self._get_response(system_instructions, user_instructions,response_format)
