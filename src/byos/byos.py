@@ -132,14 +132,18 @@ class Byos():
         #update q&a in user instructions
         user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
 
-        response = self._get_response_with_tools(system_instructions,user_instructions)
-        #print(response)
-        return(self._ConvertTxttoJson(str(response)))
+        #read schema for the final output in json format
+        response_format = self._load_output_schema()
+
+        response = self._get_response_with_tools(system_instructions,user_instructions,response_format)
+        print(response)
+        return (response.content[0].text.value)
+        #return(self._ConvertTxttoJson(str(response)))
     
     #Get response from LLM for a given system instruction & user instruction
-    def _get_response_with_tools(self,system_instructions,user_instructions):
+    def _get_response_with_tools(self,system_instructions,user_instructions, response_format:dict = None):
 
-        surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map)
+        surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map, response_format)
         surveyCreator.addUserMsg(user_instructions)
         surveyCreator.createRun()
         print(surveyCreator.getRunStatus())

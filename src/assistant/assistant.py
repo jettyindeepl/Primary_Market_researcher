@@ -10,7 +10,8 @@ class Assistant:
         instructions: str,
         name: str,
         tools: list,
-        tool_map: dict,        
+        tool_map: dict,
+        response_format: dict = None,        
         model: str = "gpt-4o-mini",
         client = OpenAI(),
     ) -> None:
@@ -19,7 +20,8 @@ class Assistant:
                         instructions=instructions,
                         name=name,
                         tools=tools,
-                        model=model)
+                        model=model,
+                        response_format=response_format)
         self.thread = client.beta.threads.create()
         self.tool_map = tool_map
 
