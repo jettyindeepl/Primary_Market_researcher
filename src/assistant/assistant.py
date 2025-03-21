@@ -48,7 +48,6 @@ class Assistant:
         for tool in self.run.required_action.submit_tool_outputs.tool_calls:
             print(tool.function.name)
             print(tool.function.arguments)
-            output = self.tool_map[tool.function.name](tool.function.arguments)
             try:
                 output = self.tool_map[tool.function.name](tool.function.arguments)
             except Exception as e:
@@ -59,16 +58,16 @@ class Assistant:
             })
         return tool_outputs
 
-    def submitToolOutputs(self,tool_outputs:list) -> str:
+    def submitToolOutputs(self,tool_outputs:list):
     # Submit all tool outputs at once after collecting them in a list
         if tool_outputs:
             try:
-                run = self.client.beta.threads.runs.submit_tool_outputs_and_poll(
+                self.run = self.client.beta.threads.runs.submit_tool_outputs_and_poll(
                 thread_id=self.thread.id,
                 run_id=self.run.id,
                 tool_outputs=tool_outputs
                 )
-                return "Tool outputs submitted successfully."
+                return "Tools submitted successfully."
             except Exception as e:
                 return "Failed to submit tool outputs:"+ str(e)
         else:

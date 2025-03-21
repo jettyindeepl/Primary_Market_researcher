@@ -155,7 +155,8 @@ class Byos():
 
         response = self._get_response_with_tools(system_instructions,user_instructions,response_format)
         print(response)
-        return (response.content[0].text.value)
+        valid_survey = self._validate_survey(response.content[0].text.value)
+        return (valid_survey)
         #return(self._ConvertTxttoJson(str(response)))
     
     #Get response from LLM for a given system instruction & user instruction
@@ -166,14 +167,14 @@ class Byos():
         surveyCreator.createRun()
         print(surveyCreator.getRunStatus())
         while(True):
-            if surveyCreator.getRunStatus() == "requires_action":
+            if surveyCreator.getRunStatus() == "completed":
+                break            
+            elif surveyCreator.getRunStatus() == "requires_action":
                 tool_outputs = []
                 tool_outputs = surveyCreator.getToolOutputs()
                 if tool_outputs:
                     print(tool_outputs)
                     print(surveyCreator.submitToolOutputs(tool_outputs))
-            if surveyCreator.getRunStatus() == "completed":
-                break
             else: #needs to be further improved
                 print(surveyCreator.getRunStatus())
                 break
@@ -213,3 +214,37 @@ class Byos():
             schema = file.read()
             return ast.literal_eval(schema)
             #return(json.load(file))
+
+    #load the survey_correction json file
+    def _load_survey_correction(self, file:str = 'survey_correction.json'):            
+        survey_correction = os.path.join( 'prompts',file)    
+        try:
+            with open(survey_correction, 'r') as file:
+                survey_correction_prompts = json.load(file)
+            return survey_correction_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
+
+    def _validate_survey(self,survey_json:str):
+        #validate the survey
+        #Survey.model_validate_json(survey_json)
+
+        try:
+            Survey.model_validate_json(survey_json)
+            return(survey_json)
+        except Exception as e:
+            Errors = (f"Errors found during json validation: {e}")
+            #load the survey_correction json file
+            survey_correction_prompts = self._load_survey_correction()
+            system_instructions = survey_correction_prompts["system_instructions"]
+            user_instructions = survey_correction_prompts["user_instructions"]
+            #update task description, which is purpose
+            user_instructions = user_instructions.replace('<survey_form_in_json_format>',survey_json)
+            user_instructions = user_instructions.replace('<Errors>',Errors)
+
+            #load survey generation schema
+            response_format = self._load_output_schema()
+            #call the _get_response function to get the corrected survey
+            response = self._get_response(system_instructions, user_instructions, response_format=response_format)
+            return(response)
