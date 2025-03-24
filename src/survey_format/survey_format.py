@@ -185,8 +185,8 @@ class Question(BaseModel):
         if info.data['qtype'] == 'Checkbox_Questions':
             allow_other = True
         if info.data['qtype'] != 'Checkbox_Questions':
-            if isinstance(allow_other, bool):
-                allow_other = None
+            if allow_other != False:
+                allow_other = False
         return allow_other
     
     @field_validator('question',mode='after', check_fields=False)

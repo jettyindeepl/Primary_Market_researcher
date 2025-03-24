@@ -235,6 +235,7 @@ class Byos():
             return(survey_json)
         except Exception as e:
             Errors = (f"Errors found during json validation: {e}")
+            print(Errors)
             #load the survey_correction json file
             survey_correction_prompts = self._load_survey_correction()
             system_instructions = survey_correction_prompts["system_instructions"]
