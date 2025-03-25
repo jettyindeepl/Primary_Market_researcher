@@ -109,7 +109,7 @@ class Question(BaseModel):
                 if scale.labels.max_label is None:
                     raise ValueError(f"In question id: {info.data['id']} Rating Scale Questions must have a maximum_label defined.")
                 
-        if info.data['qtype'] == 'Net_Promoter_Score_Questions':
+        elif info.data['qtype'] == 'Net_Promoter_Score_Questions':
             if scale is None:
                 raise ValueError(f"In question id: {info.data['id']} Net promoter score Questions must have a scale defined and a scale should be defined with minimum - minimum value in the scale, maximum - maximum value in the sccale , minimum_label - a lable for minimum value and maximum_label - a lable for maximum value.")
             if scale is not ScaleType:
@@ -123,6 +123,9 @@ class Question(BaseModel):
                     raise ValueError(f"In question id: {info.data['id']} Net promoter score Questions must have a minimum_label defined.")
                 if scale.labels.max_label is None:
                     raise ValueError(f"In question id: {info.data['id']} Net promoter score Questions must have a maximum_label defined.")
+        else:
+            if scale is not None:
+                raise ValueError(f"In question id: {info.data['id']} {info.data['qtype']} should not have a scale defined. Instead a scale should be defined only for a Rating_Scale_Questions or a Net_Promoter_Score_Questions.")
         return scale 
     
     @field_validator('options',mode='after', check_fields=['qtype'])
@@ -137,9 +140,19 @@ class Question(BaseModel):
                 raise ValueError(f"In question id: {info.data['id']} Single_Select_Questions must have atleast 2 options defined.")
         if info.data['qtype'] == 'Matrix_Questions':
             if options is None:
-                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have options defined.")
+                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have statements defined and statements must correspond to individual assertions or claims.\
+                                 and also ensure that matrix questions have options defined, options should correspond to waht the user can select against the statments.\
+                                     for eg: in likert scale questions, options could be 'Strongly Agree', 'Agree', 'Neutral', 'Disagree', 'Strongly Disagree'. \
+                                     In frequency matrix questions, options could be 'Never', 'Rarely', 'Sometimes', 'Often', 'Always'.\
+                                     In importance matrix questions, options could be 'Not Important', 'Slightly Important', 'Moderately Important', 'Important', 'Very Important'.\
+                                     In satisfaction matrix questions, options could be 'Very Dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very Satisfied' and so on.")
             elif len(options) < 2:
-                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have atleast 2 statements defined.")
+                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have statements defined and statements must correspond to individual assertions or claims.\
+                                 and also ensure that matrix questions have options defined, options should correspond to waht the user can select against the statments.\
+                                     for eg: in likert scale questions, options could be 'Strongly Agree', 'Agree', 'Neutral', 'Disagree', 'Strongly Disagree'. \
+                                     In frequency matrix questions, options could be 'Never', 'Rarely', 'Sometimes', 'Often', 'Always'.\
+                                     In importance matrix questions, options could be 'Not Important', 'Slightly Important', 'Moderately Important', 'Important', 'Very Important'.\
+                                     In satisfaction matrix questions, options could be 'Very Dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very Satisfied' and so on.")
         if info.data['qtype'] == 'Checkbox_Questions':
             if options is None:
                 raise ValueError(f"In question id: {info.data['id']} Checkbox_Questions must have options defined.")
@@ -170,9 +183,19 @@ class Question(BaseModel):
         if info.data['qtype'] == 'Matrix_Questions':
             if isinstance(statements, list):
                 if len(statements) < 2:
-                    raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have atleast 2 statements defined.")
+                    raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have statements defined and statements must correspond to individual assertions or claims.\
+                                 and also ensure that matrix questions have options defined, options should correspond to waht the user can select against the statments.\
+                                     for eg: in likert scale questions, options could be 'Strongly Agree', 'Agree', 'Neutral', 'Disagree', 'Strongly Disagree'. \
+                                     In frequency matrix questions, options could be 'Never', 'Rarely', 'Sometimes', 'Often', 'Always'.\
+                                     In importance matrix questions, options could be 'Not Important', 'Slightly Important', 'Moderately Important', 'Important', 'Very Important'.\
+                                     In satisfaction matrix questions, options could be 'Very Dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very Satisfied' and so on.")
             else:
-                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have atleast 2 statements defined.")
+                raise ValueError(f"In question id: {info.data['id']} Matrix_Questions must have statements defined and statements must correspond to individual assertions or claims.\
+                                 and also ensure that matrix questions have options defined, options should correspond to waht the user can select against the statments.\
+                                     for eg: in likert scale questions, options could be 'Strongly Agree', 'Agree', 'Neutral', 'Disagree', 'Strongly Disagree'. \
+                                     In frequency matrix questions, options could be 'Never', 'Rarely', 'Sometimes', 'Often', 'Always'.\
+                                     In importance matrix questions, options could be 'Not Important', 'Slightly Important', 'Moderately Important', 'Important', 'Very Important'.\
+                                     In satisfaction matrix questions, options could be 'Very Dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very Satisfied' and so on.")
         if info.data['qtype'] != 'Matrix_Questions':
             if isinstance(statements, list):
                     raise ValueError(f"In question id: {info.data['id']} Only matrix_question types are allowed to have statements.\
@@ -185,7 +208,6 @@ class Question(BaseModel):
         if info.data['qtype'] == 'Checkbox_Questions':
             allow_other = True
         if info.data['qtype'] != 'Checkbox_Questions':
-            if allow_other != False:
                 allow_other = False
         return allow_other
     
