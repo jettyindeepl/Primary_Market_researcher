@@ -2,12 +2,12 @@ import os
 import json
 import openai
 from llama_index.embeddings.openai import OpenAIEmbedding
-from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_file_embeddings, VectorStoreRetriever
+from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_file_embeddings, VectorStoreRetriever, generate_task_description_embeddings
 from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
 from survey_creator_def import tools, tool_map, Structured_Output
-from survey_format.survey_format import Survey
+from survey_format.survey_format import Survey, get_embedding
 import instructor
 import ast
 import re
@@ -28,15 +28,28 @@ class Byos():
         self.qa_set: dict = {}
         self.inference_model = inference_model
         self.object_id = unique_id
+        self.vector_store = None
         if file_path != None:
             #generate embedding of the attachement and store it into an in-memory vector store
             nodes = generate_file_embeddings(file_path,embed_model)
-            self.vector_store = MemVectorStore()
+            #if vector store is not present, create a new one
+            if self.vector_store is None:
+                self.vector_store = MemVectorStore()
             self.vector_store.add(nodes)
-            self.retriever = VectorStoreRetriever(self.ector_store, embed_model, query_mode="default", similarity_top_k=2)
         else:
             self.retriever = None
-
+        if task_description != None:
+            #generate embedding of the task description and store it into an in-memory vector store
+            node = generate_task_description_embeddings(task_description,embed_model=embed_model)
+            nodes = [node]
+            #if vector store is not present, create a new one
+            if self.vector_store is None:
+                self.vector_store = MemVectorStore()
+                self.vector_store.add(nodes)
+            else:
+                self.vector_store.add(nodes)
+        if self.vector_store is not None:
+            self.retriever = VectorStoreRetriever(self.vector_store, embed_model, query_mode="default", similarity_top_k=2)            
     #update qa set
     def add_to_qa_set(self,item:dict):
         self.qa_set.update(item)
