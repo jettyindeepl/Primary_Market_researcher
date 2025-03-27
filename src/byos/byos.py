@@ -2,11 +2,13 @@ import os
 import json
 import openai
 from llama_index.embeddings.openai import OpenAIEmbedding
-from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_file_embeddings, VectorStoreRetriever
+from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_file_embeddings, VectorStoreRetriever, generate_task_description_embeddings
 from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
-from survey_creator_def import tools, tool_map
+from survey_creator_def import tools, tool_map, Structured_Output
+from survey_format.survey_format import Survey, get_embedding
+import instructor
 import ast
 import re
 
@@ -26,15 +28,28 @@ class Byos():
         self.qa_set: dict = {}
         self.inference_model = inference_model
         self.object_id = unique_id
+        self.vector_store = None
         if file_path != None:
             #generate embedding of the attachement and store it into an in-memory vector store
             nodes = generate_file_embeddings(file_path,embed_model)
-            self.vector_store = MemVectorStore()
+            #if vector store is not present, create a new one
+            if self.vector_store is None:
+                self.vector_store = MemVectorStore()
             self.vector_store.add(nodes)
-            self.retriever = VectorStoreRetriever(self.ector_store, embed_model, query_mode="default", similarity_top_k=2)
         else:
             self.retriever = None
-
+        #if task_description != None:
+            #generate embedding of the task description and store it into an in-memory vector store
+        #    node = generate_task_description_embeddings(task_description,embed_model=embed_model)
+        #    nodes = [node]
+            #if vector store is not present, create a new one
+        #    if self.vector_store is None:
+        #        self.vector_store = MemVectorStore()
+        #        self.vector_store.add(nodes)
+        #    else:
+        #        self.vector_store.add(nodes)
+        if self.vector_store is not None:
+            self.retriever = VectorStoreRetriever(self.vector_store, embed_model, query_mode="default", similarity_top_k=2)            
     #update qa set
     def add_to_qa_set(self,item:dict):
         self.qa_set.update(item)
@@ -54,7 +69,7 @@ class Byos():
             # handle errors like finish_reason, refusal, content_filter, etc.
             return "unable to load question generation prompts {e}"
         
-    def _get_response(self,system_instruction, user_instruction,response_format:dict = None):
+    def _get_response(self,system_instruction, user_instruction,response_format = None):
         try:
             if response_format == None:
                 # create a chat completion using the openAI API
@@ -66,16 +81,32 @@ class Byos():
                     ])
             else:
                 # create a chat completion using the openAI API and a response format
-                response = openai.chat.completions.create(
-                    model = self.inference_model,
-                    messages=[
-                        {"role": "system", "content": system_instruction},
-                        {"role": "user", "content": user_instruction}
-                    ],
-                    response_format = response_format)
+                if Structured_Output is True:
+                    client = instructor.from_openai(openai.OpenAI(), mode=instructor.Mode.TOOLS)
+                    response = client.chat.completions.create(
+                    #response = openai.beta.chat.completions.parse(
+                        model = self.inference_model,
+                        max_retries=2,
+                        messages=[
+                            {"role": "system", "content": system_instruction},
+                            {"role": "user", "content": user_instruction}
+                        ],
+                        response_model = Survey)
+                    sur = response.choices[0].message
+                    print(sur.parsed.json())
+                    return sur.parsed.json()  
+                else:
+                    response = openai.chat.completions.create(
+                        model = self.inference_model,
+                        messages=[
+                            {"role": "system", "content": system_instruction},
+                            {"role": "user", "content": user_instruction}
+                        ],
+                        response_format = response_format)
             return response.choices[0].message.content
         except Exception as e:
             # handle errors like finish_reason, refusal, content_filter, etc.
+            print(e)
             return e 
 
     def genQuestion(self):
@@ -132,28 +163,35 @@ class Byos():
         #update q&a in user instructions
         user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
 
-        response = self._get_response_with_tools(system_instructions,user_instructions)
-        #print(response)
-        return(self._ConvertTxttoJson(str(response)))
+        #read schema for the final output in json format
+        response_format = self._load_output_schema()
+
+        response = self._get_response_with_tools(system_instructions,user_instructions,response_format)
+        print(response)
+        valid_survey = self._validate_survey(response.content[0].text.value)
+        return (valid_survey)
+        #return(self._ConvertTxttoJson(str(response)))
     
     #Get response from LLM for a given system instruction & user instruction
-    def _get_response_with_tools(self,system_instructions,user_instructions):
+    def _get_response_with_tools(self,system_instructions,user_instructions, response_format:dict = None):
 
-        surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map)
+        surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map, response_format)
         surveyCreator.addUserMsg(user_instructions)
         surveyCreator.createRun()
         print(surveyCreator.getRunStatus())
         while(True):
-            if surveyCreator.getRunStatus() == "requires_action":
+            if surveyCreator.getRunStatus() == "completed":
+                break            
+            elif surveyCreator.getRunStatus() == "requires_action":
                 tool_outputs = []
                 tool_outputs = surveyCreator.getToolOutputs()
                 if tool_outputs:
+                    print(tool_outputs)
                     print(surveyCreator.submitToolOutputs(tool_outputs))
-            if surveyCreator.getRunStatus() == "completed":
-                break
             else: #needs to be further improved
+                print(surveyCreator.getRunStatus())
                 break
-        #print(surveyCreator.getMessages())
+        print(surveyCreator.getMessages())
         return surveyCreator.getMessages()[0]
     
     def _ConvertTxttoJson(self,survey_form_txt_fmt:str):
@@ -164,6 +202,7 @@ class Byos():
         
         #update task description, which is purpose
         user_instructions = user_instructions.replace('<survey_form_in_text_format>',survey_form_txt_fmt)    
+
 
         response_format = self._load_output_schema()
         survey_form = self._get_response(system_instructions, user_instructions,response_format)
@@ -188,3 +227,38 @@ class Byos():
             schema = file.read()
             return ast.literal_eval(schema)
             #return(json.load(file))
+
+    #load the survey_correction json file
+    def _load_survey_correction(self, file:str = 'survey_correction.json'):            
+        survey_correction = os.path.join( 'prompts',file)    
+        try:
+            with open(survey_correction, 'r') as file:
+                survey_correction_prompts = json.load(file)
+            return survey_correction_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
+
+    def _validate_survey(self,survey_json:str):
+        #validate the survey
+        #Survey.model_validate_json(survey_json)
+
+        try:
+            Survey.model_validate_json(survey_json)
+            return(survey_json)
+        except Exception as e:
+            Errors = (f"Errors found during json validation: {e}")
+            print(Errors)
+            #load the survey_correction json file
+            survey_correction_prompts = self._load_survey_correction()
+            system_instructions = survey_correction_prompts["system_instructions"]
+            user_instructions = survey_correction_prompts["user_instructions"]
+            #update task description, which is purpose
+            user_instructions = user_instructions.replace('<survey_form_in_json_format>',survey_json)
+            user_instructions = user_instructions.replace('<Errors>',Errors)
+
+            #load survey generation schema
+            response_format = self._load_output_schema()
+            #call the _get_response function to get the corrected survey
+            response = self._get_response(system_instructions, user_instructions, response_format=response_format)
+            return(response)

@@ -66,7 +66,7 @@ def webSearch(query:str):
 
 tool_map = {"web_search" : webSearch}
 
-Structured_Output = True
+Structured_Output = False
 
 if __name__ == '__main__':
   webSearch("What is the price of nvidia stock today?")

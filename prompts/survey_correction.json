@@ -1,0 +1,4 @@
+{
+    "system_instructions": "You are taking part in an interactive survey generation task, where the goal is to build a survey form aligned with the user's expectations. At this stage of the survey generation process, a survey form in the json format has been created. However, this form was found to contain value errors. You are required to correct those errors in the form and provide a valid survey form.",    
+    "user_instructions": "Here is the survey form in the json format <survey_form_in_json_format> and here are the errors identified in the survey form <Errors>. Correct the errors in the form and provide a valid survey form."
+}

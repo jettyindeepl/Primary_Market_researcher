@@ -1,6 +1,6 @@
 from pathlib import Path
 from llama_index.readers.file import PyMuPDFReader
-from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.node_parser import SentenceSplitter, SemanticSplitterNodeParser
 from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.core.vector_stores.types import BasePydanticVectorStore
 from llama_index.core.vector_stores import (
@@ -15,7 +15,7 @@ import os
 import numpy as np
 from llama_index.core import QueryBundle
 from llama_index.core.retrievers import BaseRetriever
-from llama_index.core.schema import NodeWithScore
+from llama_index.core.schema import NodeWithScore, TextNode
 from llama_index.core.query_engine import RetrieverQueryEngine
 
 #generate embeddings for attachments
@@ -40,6 +40,19 @@ def generate_file_embeddings(fp,embed_model):
         node.embedding = node_embedding
 
     return nodes
+
+#generate task descripton embeddings
+def generate_task_description_embeddings(task_description,embed_model):
+    """task_description : task description for the survey generation task."""
+    
+    node = TextNode(text=task_description, id="task_description")
+
+    #Generate embeddings for each node
+    node_embedding = embed_model.get_text_embedding(node.get_content(metadata_mode="all")
+        )
+    node.embedding = node_embedding
+
+    return node
 
 #define in memory vector store to store file embeddings in memory
 class BaseVectorStore(BasePydanticVectorStore):
@@ -160,11 +173,11 @@ def get_top_k_embeddings(
 
     # now we have the N cosine similarities for each document
     # sort by top k cosine similarity, and return ids
-    #tups = []
-    #for i in range(len(doc_ids)):
-    #    if cos_sim_arr[i] > 0.8:
-    #        tups = [(cos_sim_arr[i], doc_ids[i])]
-    tups = [(cos_sim_arr[i], doc_ids[i]) for i in range(len(doc_ids))]
+    tups = []
+    for i in range(len(doc_ids)):
+        if cos_sim_arr[i] > 0.8:
+            tups = [(cos_sim_arr[i], doc_ids[i])]
+    #tups = [(cos_sim_arr[i], doc_ids[i]) for i in range(len(doc_ids))]
     sorted_tups = sorted(tups, key=lambda t: t[0], reverse=True)
 
     sorted_tups = sorted_tups[:similarity_top_k1]
