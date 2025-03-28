@@ -262,3 +262,19 @@ class Byos():
             #call the _get_response function to get the corrected survey
             response = self._get_response(system_instructions, user_instructions, response_format=response_format)
             return(response)
+        
+    def convert_qtype(self, survey_json):
+        #convert the question type
+        qtype_to_blockid = {"Rating_Scale_Question": "GQ",
+                            "Yes_or_No_Question": "D3",
+                            "Open_Ended_Question": "GD",
+                            "Matrix_Question": "P2",
+                            "Checkbox_Question": "IB",
+                            "Single_Select_Question": "H5",
+                            "Net_Promoter_Score_Question": "HG",
+                            "Slider_Question": "C0"}
+        for section in survey_json["sections"]:
+            for question in section["questions"]:
+                block_id = qtype_to_blockid[question["qtype"]]
+                question["qtype"] = block_id
+        return survey_json
