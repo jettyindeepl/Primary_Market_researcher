@@ -60,6 +60,8 @@ def main():
             #generate survey
             questionaire = surveys[object_id].genSurvey()
             questionaire_json = json.loads(questionaire)
+            #convert qtype of the questions to blockids
+            questionaire_json = surveys[object_id].convert_qtype(questionaire_json)
             response = {"object_id":object_id,
                             "question":questionaire_json}
             del surveys[object_id]
