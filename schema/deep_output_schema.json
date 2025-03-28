@@ -1,0 +1,150 @@
+{
+    "type": "json_schema",
+    "json_schema": {
+      "strict": True,
+    "$defs": {
+      "Single_Select_Question": {
+        "description": "Single_Select_Question are a type of survey question that allows respondents to choose only one answer from a list of predefined options. \nThese questions are useful when you want to get a clear, singular response from each participant, such as when you're trying to determine a primary \nchoice, preference, or opinion.",
+        "properties": {
+          "qtype": {
+            "default": "Single_Select_Question",
+            "title": "Qtype",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "description": {
+            "default": null,
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options"
+        ],
+        "title": "Single_Select_Question",
+        "type": "object"
+      },
+      "Yes_or_No_Questions": {
+        "description": "Yes_or_No_Question: are a simple and effective way to gather clear, binary responses from survey respondents. These types of questions are straightforward and often \nused to gauge agreement, presence/absence of a characteristic, or simple preferences. ",
+        "properties": {
+          "qtype": {
+            "default": "Yes_or_No_Question",
+            "title": "Qtype",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "options"
+        ],
+        "title": "Yes_or_No_Questions",
+        "type": "object"
+      },
+      "question": {
+        "description": "This is a schema for the question that is to be used for the generation of the surveys in the desired json format.\nthe question contains a question id and a question. The question_id is a unique identifier for the question.",
+        "properties": {
+          "question_id": {
+            "title": "Question Id",
+            "type": "integer"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Single_Select_Question"
+              },
+              {
+                "$ref": "#/$defs/Yes_or_No_Questions"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "required": [
+          "question_id",
+          "question"
+        ],
+        "title": "question",
+        "type": "object"
+      },
+      "section": {
+        "description": "This is a schema for the section that is to be used for the generation of the surveys in the desired json format.\nthe section contains a section id, a section title and a list of questions. The section_id is a unique identifier for the section.",
+        "properties": {
+          "section_id": {
+            "title": "Section Id",
+            "type": "integer"
+          },
+          "section_title": {
+            "title": "Section Title",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/$defs/question"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "section_id",
+          "section_title",
+          "questions"
+        ],
+        "title": "section",
+        "type": "object"
+      }
+    },
+    "description": "This is a schema for the survey format that is to be used for the generation of the surveys in the desired json format.\nthe format contains a survey title, introduction, and a list of sections and each of the section contains a list of questions.\nthe survey also contains a conclusion.",
+    "properties": {
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "introduction": {
+        "title": "Introduction",
+        "type": "string"
+      },
+      "sections": {
+        "items": {
+          "$ref": "#/$defs/section"
+        },
+        "title": "Sections",
+        "type": "array"
+      },
+      "conclusion": {
+        "title": "Conclusion",
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "introduction",
+      "sections",
+      "conclusion"
+    ],
+    "title": "SurveyFormatDeepSchema",
+    "type": "object"
+  }
+}
