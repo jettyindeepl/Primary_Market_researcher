@@ -6,8 +6,9 @@ from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_f
 from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
-from survey_creator_def import tools, tool_map, Structured_Output
+from survey_creator_def import tools, tool_map
 from survey_format.survey_format import Survey, get_embedding
+from byos.survey_format_deep_schema import SurveyFormatDeepSchema
 import instructor
 import ast
 import re
@@ -81,21 +82,6 @@ class Byos():
                     ])
             else:
                 # create a chat completion using the openAI API and a response format
-                if Structured_Output is True:
-                    client = instructor.from_openai(openai.OpenAI(), mode=instructor.Mode.TOOLS)
-                    response = client.chat.completions.create(
-                    #response = openai.beta.chat.completions.parse(
-                        model = self.inference_model,
-                        max_retries=2,
-                        messages=[
-                            {"role": "system", "content": system_instruction},
-                            {"role": "user", "content": user_instruction}
-                        ],
-                        response_model = Survey)
-                    sur = response.choices[0].message
-                    print(sur.parsed.json())
-                    return sur.parsed.json()  
-                else:
                     response = openai.chat.completions.create(
                         model = self.inference_model,
                         messages=[
@@ -164,16 +150,16 @@ class Byos():
         user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
 
         #read schema for the final output in json format
-        response_format = self._load_output_schema()
+        response_format = self._load_output_schema("deep_output_schema.json")
 
         response = self._get_response_with_tools(system_instructions,user_instructions,response_format)
-        print(response)
+        #print(response)
         valid_survey = self._validate_survey(response.content[0].text.value)
         return (valid_survey)
         #return(self._ConvertTxttoJson(str(response)))
     
     #Get response from LLM for a given system instruction & user instruction
-    def _get_response_with_tools(self,system_instructions,user_instructions, response_format:dict = None):
+    def _get_response_with_tools(self,system_instructions,user_instructions, response_format = None):
 
         surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map, response_format)
         surveyCreator.addUserMsg(user_instructions)
@@ -219,14 +205,18 @@ class Byos():
             # handle errors like finish_reason, refusal, content_filter, etc.
             return "unable to load question generation prompts {e}"
         
-    #load schema for the final output in json format
     def _load_output_schema(self,file:str = 'output_schema.json') -> dict:
-        output_schema_path = os.path.join( 'schema',file)    
+        output_schema_path = os.path.join( 'schema',file)  
+        #print(f"output_schema_path: {output_schema_path}")  
         # Open the JSON file and load its contents
         with open(output_schema_path, 'r') as file:
-            schema = file.read()
-            return ast.literal_eval(schema)
-            #return(json.load(file))
+            #schema = file.read()
+            #print(f"schema: {schema}")
+            #return ast.literal_eval(schema)
+            schema = json.load(file)
+            #print(f"schema: {schema}")
+            return schema
+
 
     #load the survey_correction json file
     def _load_survey_correction(self, file:str = 'survey_correction.json'):            
@@ -244,7 +234,7 @@ class Byos():
         #Survey.model_validate_json(survey_json)
 
         try:
-            Survey.model_validate_json(survey_json)
+            SurveyFormatDeepSchema.model_validate_json(survey_json)
             return(survey_json)
         except Exception as e:
             Errors = (f"Errors found during json validation: {e}")
@@ -258,7 +248,9 @@ class Byos():
             user_instructions = user_instructions.replace('<Errors>',Errors)
 
             #load survey generation schema
-            response_format = self._load_output_schema()
+            response_format = self._load_output_schema("deep_output_schema.json")
             #call the _get_response function to get the corrected survey
             response = self._get_response(system_instructions, user_instructions, response_format=response_format)
             return(response)
+        
+

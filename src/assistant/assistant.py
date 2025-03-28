@@ -11,7 +11,7 @@ class Assistant:
         name: str,
         tools: list,
         tool_map: dict,
-        response_format: dict = None,        
+        response_format = None,        
         model: str = "gpt-4o-mini",
         client = OpenAI(),
     ) -> None:
