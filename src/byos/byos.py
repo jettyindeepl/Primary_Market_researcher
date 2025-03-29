@@ -7,7 +7,6 @@ from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
 from survey_creator_def import tools, tool_map
-from survey_format.survey_format import Survey, get_embedding
 from byos.survey_format_deep_schema import SurveyFormatDeepSchema
 import instructor
 import ast

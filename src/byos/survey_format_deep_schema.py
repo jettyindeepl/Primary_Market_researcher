@@ -303,5 +303,3 @@ class SurveyFormatDeepSchema(BaseModel):
             raise ValueError("A Survey should contain a conclusion for the survey and the conclusion should be a thank you note for the survey respondent.")
         return conclusion
     
-main_model_schema = SurveyFormatDeepSchema.model_json_schema()  # (1)!
-print(json.dumps(main_model_schema, indent=2))  # (2)!
