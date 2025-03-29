@@ -6,11 +6,13 @@ from vectorize_attachment.vectorize_attachment import MemVectorStore, generate_f
 from llama_index.core.query_engine import RetrieverQueryEngine
 import requests
 from assistant.assistant import Assistant
-from survey_creator_def import tools, tool_map, Structured_Output
-from survey_format.survey_format import Survey, get_embedding
+from survey_creator_def import tools, tool_map
+from byos.survey_format_deep_schema import SurveyFormatDeepSchema
+from survey_creator_def import webSearch
 import instructor
 import ast
 import re
+import time
 
 
 
@@ -29,6 +31,7 @@ class Byos():
         self.inference_model = inference_model
         self.object_id = unique_id
         self.vector_store = None
+        self.web_search_ouput = {}
         if file_path != None:
             #generate embedding of the attachement and store it into an in-memory vector store
             nodes = generate_file_embeddings(file_path,embed_model)
@@ -81,21 +84,6 @@ class Byos():
                     ])
             else:
                 # create a chat completion using the openAI API and a response format
-                if Structured_Output is True:
-                    client = instructor.from_openai(openai.OpenAI(), mode=instructor.Mode.TOOLS)
-                    response = client.chat.completions.create(
-                    #response = openai.beta.chat.completions.parse(
-                        model = self.inference_model,
-                        max_retries=2,
-                        messages=[
-                            {"role": "system", "content": system_instruction},
-                            {"role": "user", "content": user_instruction}
-                        ],
-                        response_model = Survey)
-                    sur = response.choices[0].message
-                    print(sur.parsed.json())
-                    return sur.parsed.json()  
-                else:
                     response = openai.chat.completions.create(
                         model = self.inference_model,
                         messages=[
@@ -151,6 +139,17 @@ class Byos():
         except Exception as e:
             # handle errors like finish_reason, refusal, content_filter, etc.
             return "unable to load question generation prompts {e}"
+        
+    #load the web_search_query json file
+    def _load_web_search_query(self):
+        web_search_query = os.path.join( 'prompts','web_search_prompt_generation.json')    
+        try:
+            with open(web_search_query, 'r') as file:
+                web_search_query_prompts = json.load(file)
+            return web_search_query_prompts
+        except Exception as e:
+            # handle errors like finish_reason, refusal, content_filter, etc.
+            return "unable to load question generation prompts {e}"
 
     def genSurvey(self):
         survey_generation_prompts = self._load_survey_generation()
@@ -163,17 +162,46 @@ class Byos():
         #update q&a in user instructions
         user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
 
-        #read schema for the final output in json format
-        response_format = self._load_output_schema()
+        #update web search results
+        user_instructions = user_instructions.replace('<web_search_results>',str(self.web_search_ouput))
 
-        response = self._get_response_with_tools(system_instructions,user_instructions,response_format)
-        print(response)
-        valid_survey = self._validate_survey(response.content[0].text.value)
+        #read schema for the final output in json format
+        response_format = self._load_output_schema("deep_output_schema.json")
+
+        response = self._get_response(system_instructions,user_instructions,response_format)
+        #print(response)
+        valid_survey = self._validate_survey(response)
         return (valid_survey)
         #return(self._ConvertTxttoJson(str(response)))
+
+    def genWebSearch(self):
+        web_search_query_prompts = self._load_web_search_query()
+        system_instructions = web_search_query_prompts["system_instructions"]
+        user_instructions = web_search_query_prompts["user_instructions"]
+
+        #update task description, which is purpose
+        user_instructions = user_instructions.replace('<survey_task_description>',self.task_description)
+
+        #update q&a in user instructions
+        user_instructions = user_instructions.replace('<question_answer_dict>',str(self.qa_set))
+
+        #load web search query schema
+        response_format = self._load_output_schema("web_search_prompt_schema.json")
+        web_queries = self._get_response(system_instructions, user_instructions, response_format)
+        web_queries = json.loads(web_queries)
+        print(web_queries)
+
+        if web_queries.get("web_search_query1"):
+            web_search_result1 = webSearch(web_queries.get("web_search_query1"))
+        if web_queries.get("web_search_query2"):
+            web_search_result2 = webSearch(web_queries.get("web_search_query2"))
+
+        #build a dict
+        self.web_search_ouput = {web_queries.get("web_search_query1"):web_search_result1,
+                            web_queries.get("web_search_query2"):web_search_result2}
     
     #Get response from LLM for a given system instruction & user instruction
-    def _get_response_with_tools(self,system_instructions,user_instructions, response_format:dict = None):
+    def _get_response_with_tools(self,system_instructions,user_instructions, response_format = None):
 
         surveyCreator = Assistant(system_instructions,"survey Creator",tools, tool_map, response_format)
         surveyCreator.addUserMsg(user_instructions)
@@ -189,8 +217,9 @@ class Byos():
                     print(tool_outputs)
                     print(surveyCreator.submitToolOutputs(tool_outputs))
             else: #needs to be further improved
+                #wait for 1 second
+                time.sleep(1)
                 print(surveyCreator.getRunStatus())
-                break
         print(surveyCreator.getMessages())
         return surveyCreator.getMessages()[0]
     
@@ -219,14 +248,18 @@ class Byos():
             # handle errors like finish_reason, refusal, content_filter, etc.
             return "unable to load question generation prompts {e}"
         
-    #load schema for the final output in json format
     def _load_output_schema(self,file:str = 'output_schema.json') -> dict:
-        output_schema_path = os.path.join( 'schema',file)    
+        output_schema_path = os.path.join( 'schema',file)  
+        #print(f"output_schema_path: {output_schema_path}")  
         # Open the JSON file and load its contents
         with open(output_schema_path, 'r') as file:
-            schema = file.read()
-            return ast.literal_eval(schema)
-            #return(json.load(file))
+            #schema = file.read()
+            #print(f"schema: {schema}")
+            #return ast.literal_eval(schema)
+            schema = json.load(file)
+            #print(f"schema: {schema}")
+            return schema
+
 
     #load the survey_correction json file
     def _load_survey_correction(self, file:str = 'survey_correction.json'):            
@@ -244,7 +277,7 @@ class Byos():
         #Survey.model_validate_json(survey_json)
 
         try:
-            Survey.model_validate_json(survey_json)
+            SurveyFormatDeepSchema.model_validate_json(survey_json)
             return(survey_json)
         except Exception as e:
             Errors = (f"Errors found during json validation: {e}")
@@ -258,7 +291,7 @@ class Byos():
             user_instructions = user_instructions.replace('<Errors>',Errors)
 
             #load survey generation schema
-            response_format = self._load_output_schema()
+            response_format = self._load_output_schema("deep_output_schema.json")
             #call the _get_response function to get the corrected survey
             response = self._get_response(system_instructions, user_instructions, response_format=response_format)
             return(response)
@@ -273,8 +306,13 @@ class Byos():
                             "Single_Select_Question": "H5",
                             "Net_Promoter_Score_Question": "HG",
                             "Slider_Question": "C0"}
-        for section in survey_json["sections"]:
-            for question in section["questions"]:
-                block_id = qtype_to_blockid[question["qtype"]]
-                question["qtype"] = block_id
+        try:
+            for section in survey_json["sections"]:
+                for question_item in section["questions"]:
+                    q = question_item["question"]
+                    block_id = qtype_to_blockid[q["qtype"]]
+                    q["qtype"] = block_id
+        except Exception as e:
+            print(f"Error in converting question type: {e}")
+        #convert the dict back to json
         return survey_json

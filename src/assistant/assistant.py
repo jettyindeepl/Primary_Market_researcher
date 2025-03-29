@@ -11,7 +11,7 @@ class Assistant:
         name: str,
         tools: list,
         tool_map: dict,
-        response_format: dict = None,        
+        response_format = None,        
         model: str = "gpt-4o-mini",
         client = OpenAI(),
     ) -> None:
@@ -60,7 +60,7 @@ class Assistant:
 
     def submitToolOutputs(self,tool_outputs:list):
     # Submit all tool outputs at once after collecting them in a list
-        if tool_outputs:
+        if tool_outputs and self.run.required_action.type == "submit_tool_outputs":
             try:
                 self.run = self.client.beta.threads.runs.submit_tool_outputs_and_poll(
                 thread_id=self.thread.id,

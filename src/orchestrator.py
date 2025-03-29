@@ -3,6 +3,7 @@ from byos.byos import Byos
 import json
 import uuid
 import os
+from survey_creator_def import webSearch
 
 app = Flask(__name__)
 
@@ -57,13 +58,16 @@ def main():
                 return(response)
 
         if surveys[object_id].get_count_qa_set() >= 3:
+            #generate web search 
+            surveys[object_id].genWebSearch()
+
             #generate survey
             questionaire = surveys[object_id].genSurvey()
             questionaire_json = json.loads(questionaire)
             #convert qtype of the questions to blockids
             questionaire_json = surveys[object_id].convert_qtype(questionaire_json)
             response = {"object_id":object_id,
-                            "question":questionaire_json}
+                             "question":questionaire_json}
             del surveys[object_id]
             return(response)
         

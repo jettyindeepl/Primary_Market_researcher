@@ -1,0 +1,31 @@
+{
+    "type": "json_schema",
+    "json_schema": {
+        "strict": true,
+        "name": "websearch",        
+        "schema": { 
+            "type": "object",
+            "properties": {
+            "thoughts": {
+                "type": "string"
+            },
+            "web_search_query1": 
+                {
+                    "type": "string"
+                  },           
+            "web_search_query2": 
+                {
+                    "type": "string"
+                  }
+            },
+            "required": [
+                "thoughts",
+                "web_search_query1",
+                "web_search_query2"
+            ],
+
+            "additionalProperties": false
+
+}
+    }
+}
