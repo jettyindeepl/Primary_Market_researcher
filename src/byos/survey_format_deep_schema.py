@@ -47,7 +47,7 @@ class Single_Select_Questions(BaseModel):
 
     @field_validator("options")
     def check_options(cls, options, info: ValidationInfo):
-        if len(options) < 2:
+        if info.data.get("qtype") == "Single_Select_Question" and len(options) < 2:
             raise ValueError("Single_Select_Question must have at least 2 options")
         return options
 
@@ -56,12 +56,6 @@ class Single_Select_Questions(BaseModel):
         if len(question) < 1:
             raise ValueError("Single_Select_Question must have a question")
         return question
-
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Rating_Scale_Question":
-            raise ValueError("Single_Select_Question must have the qtype= \"Rating_Scale_Question\"")
-        return qtype 
 
 class Yes_or_No_Questions(BaseModel):
     """Yes_or_No_Question: are a simple and effective way to gather clear, binary responses from survey respondents. These types of questions are straightforward and often 
@@ -75,16 +69,10 @@ class Yes_or_No_Questions(BaseModel):
         if len(question) < 1:
             raise ValueError("Yes_or_No_Questions must have a question")
         return question
-
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Yes_or_No_Question":
-            raise ValueError("Yes_or_No_Questions must have the qtype= \"Yes_or_No_Question\"")
-        return qtype
     
     @field_validator("options")
     def check_options(cls, options, info: ValidationInfo):
-        if len(options) != 2:
+        if info.data.get("qtype") == "Yes_or_No_Question" and len(options) != 2:
             raise ValueError("Yes_or_No_Questions must only have 2 options and the options must be binary in nature. for example, ['Yes','No'] or ['True','False'] etc")
         return options
     
@@ -100,18 +88,12 @@ class Rating_Scale_Questions(BaseModel):
         if len(question) < 1:
             raise ValueError("Rating_Scale_Question must have a question")
         return question
-
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Rating_Scale_Question":
-            raise ValueError("Rating_Scale_Question must have the qtype= \"Rating_Scale_Question\"")
-        return qtype 
     
     @field_validator("scale")
     def check_scale(cls, scale, info: ValidationInfo):
-        if scale.min is None or scale.max is None or scale.labels is None:
+        if info.data.get("qtype") == "Rating_Scale_Question" and scale.min is None or scale.max is None or scale.labels is None:
             raise ValueError("Rating_Scale_Question must have the scale min value, scale max value and labels defined")
-        if scale.min >= scale.max:
+        if info.data.get("qtype") == "Rating_Scale_Question" and scale.min >= scale.max:
             raise ValueError("Rating_Scale_Question must have the scale min value less than the scale max value")
         return scale
 
@@ -126,12 +108,6 @@ class Open_Ended_Questions(BaseModel):
         if len(question) < 1:
             raise ValueError("Open_Ended_Question must have a question")
         return question
-
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Open_Ended_Question":
-            raise ValueError("Open_Ended_Question must have the qtype= \"Open_Ended_Question\"")
-        return qtype
     
 class Matrix_Questions(BaseModel):
     """Matrix_Question: are a type of survey question that allows respondents to provide multiple responses to a series of questions. This type of question is useful 
@@ -150,21 +126,16 @@ class Matrix_Questions(BaseModel):
 
     @field_validator("statements")
     def check_statements(cls, statements, info: ValidationInfo):
-        if len(statements) < 2:
+        if info.data.get("qtype") == "Matrix_Question" and len(statements) < 2:
             raise ValueError("Matrix_Question must have at least 2 statements.")
         return statements
 
     @field_validator("options")
     def check_options(cls, options, info: ValidationInfo):
-        if len(options) < 2:
+        if info.data.get("qtype") == "Matrix_Question" and len(options) < 2:
             raise ValueError("Matrix_Question must have at least 2 options.")
         return options
     
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Matrix_Question":
-            raise ValueError("Matrix_Question must have the qtype= \"Matrix_Question\"")
-        return qtype
 
 class Checkbox_Questions(BaseModel):
     """Checkbox_Question: are a type of survey question that allows respondents to select multiple answers from a list of predefined options. This type of question is 
@@ -181,15 +152,9 @@ class Checkbox_Questions(BaseModel):
 
     @field_validator("options")
     def check_options(cls, options, info: ValidationInfo):
-        if len(options) < 2:
+        if info.data.get("qtype") == "Checkbox_Question" and len(options) < 2:
             raise ValueError("Checkbox_Question must have at least 2 options.")
         return options
-
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Checkbox_Question":
-            raise ValueError("Checkbox_Question must have the qtype= \"Checkbox_Question\"")
-        return qtype
     
 class Net_Promoter_Score_Questions(BaseModel):
     """Net_Promoter_Score_Question: are a type of survey question that allows respondents to rate their likelihood of recommending a product or service to others. This 
@@ -206,17 +171,12 @@ class Net_Promoter_Score_Questions(BaseModel):
 
     @field_validator("scale")
     def check_scale(cls, scale, info: ValidationInfo):
-        if scale.min is None or scale.max is None or scale.labels is None:
+        if info.data.get("qtype") == "Net_Promoter_Score_Question" and scale.min is None or scale.max is None or scale.labels is None:
             raise ValueError("Net_Promoter_Score_Question must have the scale min value, scale max value and labels defined")
-        if scale.min >= scale.max:
+        if info.data.get("qtype") == "Net_Promoter_Score_Question" and scale.min >= scale.max:
             raise ValueError("Net_Promoter_Score_Question must have the scale min value less than the scale max value")
         return scale
-    
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Net_Promoter_Score_Question":
-            raise ValueError("Net_Promoter_Score_Question must have the qtype= \"Net_Promoter_Score_Question\"")
-        return qtype
+
 
 class Slider_Questions(BaseModel):
     """Slider_Question: are a type of survey question that allows respondents to provide a rating on a scale using a slider control. This type of question is useful when 
@@ -233,17 +193,12 @@ class Slider_Questions(BaseModel):
 
     @field_validator("scale")
     def check_scale(cls, scale, info: ValidationInfo):
-        if scale.min is None or scale.max is None or scale.labels is None:
+        if info.data.get("qtype") == "Slider_Question" and scale.min is None or scale.max is None or scale.labels is None:
             raise ValueError("Slider_Question must have the scale min value, scale max value and labels defined")
-        if scale.min >= scale.max:
+        if info.data.get("qtype") == "Slider_Question" and scale.min >= scale.max:
             raise ValueError("Slider_Question must have the scale min value less than the scale max value")
         return scale
-    
-    @field_validator("qtype")
-    def check_qtype(cls, qtype, info: ValidationInfo):
-        if qtype != "Slider_Question":
-            raise ValueError("Slider_Question must have the qtype= \"Slider_Question\"")
-        return qtype
+
 
 class question(BaseModel):
     """ This is a schema for the question that is to be used for the generation of the surveys in the desired json format.
