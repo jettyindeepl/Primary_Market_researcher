@@ -291,18 +291,18 @@
       },
       "label": {
         "properties": {
-          "min_label": {
+          "min_value": {
             "title": "Min Label",
             "type": "string"
           },
-          "max_label": {
+          "max_value": {
             "title": "Max Label",
             "type": "string"
           }
         },
         "required": [
-          "min_label",
-          "max_label"
+          "min_value",
+          "max_value"
         ],
         "title": "label",
         "type": "object",
@@ -311,7 +311,7 @@
       "question": {
         "description": "This is a schema for the question that is to be used for the generation of the surveys in the desired json format.\nthe question contains a question id and a question. The question_id is a unique identifier for the question.",
         "properties": {
-          "question_id": {
+          "id": {
             "title": "Question Id",
             "type": "integer"
           },
@@ -346,7 +346,7 @@
           }
         },
         "required": [
-          "question_id",
+          "id",
           "question"
         ],
         "title": "question",

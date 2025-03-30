@@ -310,8 +310,11 @@ class Byos():
             for section in survey_json["sections"]:
                 for question_item in section["questions"]:
                     q = question_item["question"]
+                    del question_item["question"]
                     block_id = qtype_to_blockid[q["qtype"]]
                     q["qtype"] = block_id
+                    #take content of question_item and place it directly in the question
+                    question_item.update(q)
         except Exception as e:
             print(f"Error in converting question type: {e}")
         #convert the dict back to json
