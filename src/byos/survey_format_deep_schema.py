@@ -5,8 +5,8 @@ from typing_extensions import Annotated
 import json
 
 class label(BaseModel):
-    min_label: str
-    max_label: str
+    min_value: str
+    max_value: str
 
 class ScaleType(BaseModel):
     min: int
@@ -202,8 +202,8 @@ class Slider_Questions(BaseModel):
 
 class question(BaseModel):
     """ This is a schema for the question that is to be used for the generation of the surveys in the desired json format.
-    the question contains a question id and a question. The question_id is a unique identifier for the question."""
-    question_id: int
+    the question contains a question id and a question. The id is a unique identifier for the question."""
+    id: int
     question: Annotated[Union[Single_Select_Questions, Yes_or_No_Questions, Rating_Scale_Questions,Open_Ended_Questions,Matrix_Questions,Checkbox_Questions,Net_Promoter_Score_Questions,Slider_Questions], Field(alias='question')]
 
 class section(BaseModel):
