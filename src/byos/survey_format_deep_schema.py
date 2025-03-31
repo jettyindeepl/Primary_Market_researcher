@@ -248,8 +248,8 @@ class SurveyFormatDeepSchema(BaseModel):
     
     @field_validator("sections")
     def check_sections(cls, sections, info: ValidationInfo):
-        if len(sections) < 1:
-            raise ValueError("A Survey should contain at least one section.")
+        if len(sections) < 2:
+            raise ValueError("A Survey should contain at least 2 sections. Try to generate more sections related to the survey theme.")
         return sections
 
     @field_validator("conclusion")
